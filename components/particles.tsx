@@ -91,6 +91,7 @@ export function Particles({ className }: { className?: string }) {
     const themeWatcher = window.matchMedia('(prefers-color-scheme: dark)')
     const onTheme = () => {
       colors = palette()
+      if (reduced && running) draw()
     }
     themeWatcher.addEventListener('change', onTheme)
 
@@ -176,25 +177,42 @@ export function Particles({ className }: { className?: string }) {
     resize()
     draw()
 
-    const observer = new ResizeObserver(resize)
+    // Cambiar el tamaño del canvas lo borra. Con movimiento reducido no hay un
+    // bucle que lo vuelva a pintar, así que el fotograma quieto se repite aquí;
+    // sin esto, la primera medición del observador dejaba la portada sin puntos.
+    const observer = new ResizeObserver(() => {
+      resize()
+      if (reduced && running) draw()
+    })
     observer.observe(canvas)
 
-    // Pausa fuera de pantalla: no se gasta batería animando lo que nadie ve.
-    const onVisibility = () => {
-      if (document.hidden) {
-        running = false
-        cancelAnimationFrame(raf)
-      } else if (!running) {
-        running = true
-        draw()
-      }
+    // Pausa con la pestaña oculta o el canvas fuera de pantalla: no se gasta
+    // batería animando lo que nadie ve.
+    let onScreen = true
+    const pause = () => {
+      running = false
+      cancelAnimationFrame(raf)
     }
+    const resume = () => {
+      if (running || document.hidden || !onScreen) return
+      running = true
+      draw()
+    }
+    const onVisibility = () => (document.hidden ? pause() : resume())
     document.addEventListener('visibilitychange', onVisibility)
+
+    const viewport = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting
+      if (onScreen) resume()
+      else pause()
+    })
+    viewport.observe(canvas)
 
     return () => {
       running = false
       cancelAnimationFrame(raf)
       observer.disconnect()
+      viewport.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
       themeWatcher.removeEventListener('change', onTheme)
     }
