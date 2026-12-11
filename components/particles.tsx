@@ -60,18 +60,23 @@ export function Particles({ className }: { className?: string }) {
       canvas!.height = Math.round(height * dpr)
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
 
+      // Si cambia la cantidad, se conservan los puntos que ya había y solo se
+      // agregan o quitan los del final: la escena no salta al redimensionar.
       const target = count()
-      if (points.length !== target) {
-        points = Array.from({ length: target }, () => ({
-          x: (Math.random() - 0.5) * 2,
-          y: (Math.random() - 0.5) * 2,
-          z: Math.random(),
-          vx: (Math.random() - 0.5) * 0.0007,
-          vy: (Math.random() - 0.5) * 0.0007,
-          vz: (Math.random() - 0.5) * 0.0005,
-          // Uno de cada tres en teal: el acento aparece, no domina.
-          teal: Math.random() < 0.34,
-        }))
+      if (points.length > target) points = points.slice(0, target)
+      while (points.length < target) points.push(newPoint())
+    }
+
+    function newPoint(): Point {
+      return {
+        x: (Math.random() - 0.5) * 2,
+        y: (Math.random() - 0.5) * 2,
+        z: Math.random(),
+        vx: (Math.random() - 0.5) * 0.0007,
+        vy: (Math.random() - 0.5) * 0.0007,
+        vz: (Math.random() - 0.5) * 0.0005,
+        // Uno de cada tres en teal: el acento aparece, no domina.
+        teal: Math.random() < 0.34,
       }
     }
 
@@ -104,7 +109,7 @@ export function Particles({ className }: { className?: string }) {
       const cx = width / 2
       const cy = height / 2
       // Una vuelta lenta: la escena respira sin pedir atención.
-      const angle = reduced ? 0 : frame * 0.0009
+      const angle = reduced ? 0 : frame * 0.0012
       const cos = Math.cos(angle)
       const sin = Math.sin(angle)
       const spread = Math.min(width, height) * 0.62
@@ -147,7 +152,7 @@ export function Particles({ className }: { className?: string }) {
           // Se desvanece con la distancia: el vínculo se apaga solo.
           const strength = (1 - distance / near) * 0.5
           ctx!.strokeStyle = colors.navy
-          ctx!.globalAlpha = strength * (colors.dark ? 0.34 : 0.16)
+          ctx!.globalAlpha = strength * (colors.dark ? 0.34 : 0.22)
           ctx!.lineWidth = 0.7
           ctx!.beginPath()
           ctx!.moveTo(screen[i].x, screen[i].y)
@@ -160,7 +165,7 @@ export function Particles({ className }: { className?: string }) {
         const radius = Math.max(0.7, dot.scale * 2.1)
         ctx!.fillStyle = dot.teal ? colors.teal : colors.navy
         // Lo lejano se atenúa: es lo que da sensación de profundidad.
-        ctx!.globalAlpha = Math.min(dot.scale * 0.62, 0.85) * (colors.dark ? 0.9 : 0.55)
+        ctx!.globalAlpha = Math.min(dot.scale * 0.62, 0.85) * (colors.dark ? 0.9 : 0.66)
         ctx!.beginPath()
         ctx!.arc(dot.x, dot.y, radius, 0, Math.PI * 2)
         ctx!.fill()
