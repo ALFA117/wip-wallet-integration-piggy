@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePrivy } from '@privy-io/react-auth'
-import { motion, useReducedMotion } from 'motion/react'
+import { MotionConfig, motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Check, X } from 'lucide-react'
 
 import { Logo } from '@/components/logo'
@@ -20,9 +20,24 @@ import { cn } from '@/lib/utils'
  * líneas de chequeos reales, y el resto sobra.
  */
 export function Landing() {
+  const reduce = useReducedMotion()
+
+  // La portada se prerenderiza en el servidor, donde no se sabe si hay
+  // movimiento reducido: el HTML sale con el estado inicial de las entradas
+  // (opacidad 0). Si en el cliente las props de Motion cambiaran según esa
+  // preferencia, la hidratación no tocaría esos estilos y el texto se quedaría
+  // invisible. Por eso las props son siempre las mismas y, con movimiento
+  // reducido, Motion salta directo al estado final sin animar.
+  return (
+    <MotionConfig skipAnimations={reduce === true}>
+      <Cover />
+    </MotionConfig>
+  )
+}
+
+function Cover() {
   const { ready, authenticated, login } = usePrivy()
   const router = useRouter()
-  const reduce = useReducedMotion()
 
   // Quien ya entró no tiene por qué volver a leer la portada.
   useEffect(() => {
@@ -44,24 +59,24 @@ export function Landing() {
       </nav>
 
       <motion.div
-        variants={reduce ? undefined : staggerContainer(0.09, 0.05)}
-        initial={reduce ? undefined : 'hidden'}
-        animate={reduce ? undefined : 'show'}
+        variants={staggerContainer(0.09, 0.05)}
+        initial="hidden"
+        animate="show"
         className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-10 sm:px-6 sm:py-12"
       >
-        <motion.p variants={reduce ? undefined : riseItem} className="eyebrow">
+        <motion.p variants={riseItem} className="eyebrow">
           Wallet Integration Piggy
         </motion.p>
 
         <motion.h1
-          variants={reduce ? undefined : riseItem}
+          variants={riseItem}
           className="mt-3 text-[clamp(2rem,6vw,3.25rem)] font-bold leading-[1.08] tracking-tight text-ink text-balance"
         >
           La alcancía del grupo, con un guardián que no se puede sobornar.
         </motion.h1>
 
         <motion.p
-          variants={reduce ? undefined : riseItem}
+          variants={riseItem}
           className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-muted"
         >
           Le das una billetera a un agente y un reglamento que no puede romper.
@@ -70,7 +85,7 @@ export function Landing() {
         </motion.p>
 
         <motion.div
-          variants={reduce ? undefined : riseItem}
+          variants={riseItem}
           className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4"
         >
           <Button onClick={enter} disabled={!ready} className="w-full justify-center gap-2 px-5 sm:w-auto">
@@ -82,12 +97,12 @@ export function Landing() {
           </span>
         </motion.div>
 
-        <motion.div variants={reduce ? undefined : riseItem} className="mt-10 sm:mt-14">
+        <motion.div variants={riseItem} className="mt-10 sm:mt-14">
           <Proof />
         </motion.div>
 
         <motion.div
-          variants={reduce ? undefined : riseItem}
+          variants={riseItem}
           className="mt-10 grid gap-5 border-t border-line pt-7 sm:mt-14 sm:grid-cols-3 sm:gap-6 sm:pt-8"
         >
           <Point title="Sin tesorero">
@@ -117,8 +132,6 @@ export function Landing() {
 
 /** La prueba: los chequeos reales corriendo sobre una petición de ejemplo. */
 function Proof() {
-  const reduce = useReducedMotion()
-
   const steps = [
     { label: 'En la lista blanca', detail: 'juan@wip.demo', ok: true },
     { label: 'Tope por transacción', detail: '$50 ≤ $2,000', ok: true },
@@ -136,22 +149,18 @@ function Proof() {
       </div>
 
       <motion.ul
-        variants={reduce ? undefined : staggerContainer(0.1, 0.6)}
-        initial={reduce ? undefined : 'hidden'}
-        animate={reduce ? undefined : 'show'}
+        variants={staggerContainer(0.1, 0.6)}
+        initial="hidden"
+        animate="show"
         className="flex flex-col gap-2 px-4 py-3.5"
       >
         {steps.map((step) => (
           <motion.li
             key={step.label}
-            variants={
-              reduce
-                ? undefined
-                : {
-                    hidden: { opacity: 0, x: -10, scale: 0.9 },
-                    show: { opacity: 1, x: 0, scale: 1, transition: spring.bouncy },
-                  }
-            }
+            variants={{
+              hidden: { opacity: 0, x: -10, scale: 0.9 },
+              show: { opacity: 1, x: 0, scale: 1, transition: spring.bouncy },
+            }}
             className="flex items-center gap-2.5"
           >
             <span
@@ -170,9 +179,9 @@ function Proof() {
       </motion.ul>
 
       <motion.div
-        initial={reduce ? undefined : { opacity: 0, scale: 0.9 }}
-        animate={reduce ? undefined : { opacity: 1, scale: 1 }}
-        transition={{ ...spring.bouncy, delay: reduce ? 0 : 1.1 }}
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ ...spring.bouncy, delay: 1.1 }}
         className="border-t border-ok/25 bg-ok-wash px-4 py-3"
       >
         <p className="text-[0.8125rem] font-semibold text-ok">Aprobado y enviado</p>
